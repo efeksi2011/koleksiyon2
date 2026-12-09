@@ -1,0 +1,99 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "back": "Back",
+    "next": "Next",
+    "confirm": "Confirm",
+    "loading": "Loading...",
+    "noResults": "No records found",
+    "report": "Report Issue",
+    "details": "Details",
+    "version": "Version",
+    "author": "Author",
+    "date": "Date",
+    "status": "Status"
+  },
+  "nav": {
+    "feed": "Feed",
+    "catalog": "Catalog",
+    "add": "Add",
+    "collections": "My Collections",
+    "profile": "Profile"
+  },
+  "catalog": {
+    "title": "Catalog",
+    "searchPlaceholder": "Search by title, category, country or year...",
+    "suggestNewItem": "Suggest New Catalog Item",
+    "editItem": "Edit Item",
+    "versionHistory": "Version History",
+    "diffView": "Diff View",
+    "rollback": "Rollback to This Version",
+    "reportError": "Report Issue",
+    "reportErrorTitle": "Report Issue for Catalog Item",
+    "duplicateWarningTitle": "Potential Duplicate Detected",
+    "duplicateWarningDesc": "The item you are proposing may already exist in the catalog. Please review the matches below.",
+    "fields": {
+      "title": "Title",
+      "category": "Category",
+      "country": "Country of Origin",
+      "year": "Year",
+      "barcode": "Barcode / ISBN / Identifier",
+      "description": "Description"
+    },
+    "suggestionsQueue": "Editor Review Queue",
+    "pendingReview": "Pending Review",
+    "approve": "Approve Suggestion",
+    "reject": "Reject Suggestion",
+    "reviewerNote": "Reviewer Note"
+  },
+  "trust": {
+    "trustScore": "Trust Score",
+    "editorStatus": "Editor Status",
+    "editorEligible": "Editor privilege active.",
+    "memberStatus": "Standard Member",
+    "scoreChangeApproval": "+10 points (Suggestion approved)",
+    "scoreChangeRejection": "-5 points (Suggestion rejected)",
+    "scoreChangeRollback": "-15 points (Faulty edit rolled back)"
+  },
+  "showcase": {
+    "title": "Showcase & Exhibitions",
+    "customizeTitle": "Showcase Customization Studio",
+    "publicLink": "Shareable Exhibition URL",
+    "copyLink": "Copy Link",
+    "linkCopied": "Exhibition link copied to clipboard.",
+    "openPublicView": "Open Public Showcase",
+    "layouts": {
+      "GRID": "Grid",
+      "MASONRY": "Masonry Wall",
+      "SHELF": "Display Shelf",
+      "TIMELINE": "Timeline",
+      "MAP": "World Map"
+    },
+    "virtualTour": "Virtual Exhibition Mode",
+    "exitVirtualTour": "Back to Showcase",
+    "printView": "Print",
+    "downloadPdf": "Download PDF",
+    "featuredTitle": "Featured Pieces",
+    "featuredLimitError": "An exhibition can have at most 6 featured pieces.",
+    "pieceStory": "Piece Story",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "noPieces": "There are no public pieces to display in this exhibition yet."
+  },
+  "errors": {
+    "requiredField": "This field is required. Please provide a value to proceed.",
+    "titleTooLong": "The title cannot exceed 150 characters. Please shorten it and try again.",
+    "invalidYear": "Year value must be between 1000 and 2099.",
+    "itemNotFound": "The requested catalog item was not found. It may have been removed or moved.",
+    "duplicateDetected": "An item with the same title or identifier already exists in the catalog.",
+    "unauthorizedEditor": "This action requires editor privileges. Reach the trust score threshold to unlock.",
+    "networkError": "Could not connect to the server. Check your connection and try again."
+  }
+}

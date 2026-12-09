@@ -1,0 +1,99 @@
+{
+  "common": {
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "create": "Oluştur",
+    "search": "Ara",
+    "filter": "Filtrele",
+    "sort": "Sırala",
+    "back": "Geri",
+    "next": "İleri",
+    "confirm": "Onayla",
+    "loading": "Yükleniyor...",
+    "noResults": "Kayıt bulunamadı",
+    "report": "Hata Bildir",
+    "details": "Detaylar",
+    "version": "Sürüm",
+    "author": "Yazar",
+    "date": "Tarih",
+    "status": "Durum"
+  },
+  "nav": {
+    "feed": "Akış",
+    "catalog": "Katalog",
+    "add": "Ekle",
+    "collections": "Koleksiyonum",
+    "profile": "Profil"
+  },
+  "catalog": {
+    "title": "Katalog",
+    "searchPlaceholder": "Başlık, kategori, ülke veya yıl ile arayın...",
+    "suggestNewItem": "Yeni Katalog Öğesi Öner",
+    "editItem": "Öğeyi Düzenle",
+    "versionHistory": "Sürüm Geçmişi",
+    "diffView": "Değişiklik Farkı",
+    "rollback": "Bu Sürüme Geri Al",
+    "reportError": "Hata Bildir",
+    "reportErrorTitle": "Katalog Öğesi İçin Hata Bildirimi",
+    "duplicateWarningTitle": "Benzer Kayıt Tespit Edildi",
+    "duplicateWarningDesc": "Eklemek istediğiniz öğe katalogda zaten mevcut olabilir. Lütfen aşağıdaki benzer kayıtları inceleyin.",
+    "fields": {
+      "title": "Başlık",
+      "category": "Kategori",
+      "country": "Menşe Ülke",
+      "year": "Yıl",
+      "barcode": "Barkod / ISBN / Tanımlayıcı",
+      "description": "Açıklama"
+    },
+    "suggestionsQueue": "Editör Onay Kuyruğu",
+    "pendingReview": "İnceleme Bekliyor",
+    "approve": "Öneriyi Onayla",
+    "reject": "Öneriyi Reddet",
+    "reviewerNote": "Editör Notu"
+  },
+  "trust": {
+    "trustScore": "Güven Puanı",
+    "editorStatus": "Editör Yetkisi",
+    "editorEligible": "Editör yetkisi aktif.",
+    "memberStatus": "Standart Üye",
+    "scoreChangeApproval": "+10 puan (Öneri kabul edildi)",
+    "scoreChangeRejection": "-5 puan (Öneri reddedildi)",
+    "scoreChangeRollback": "-15 puan (Hatalı düzenleme geri alındı)"
+  },
+  "showcase": {
+    "title": "Vitrin ve Sergileme",
+    "customizeTitle": "Vitrin Özelleştirme Stüdyosu",
+    "publicLink": "Paylaşılabilir Sergi Adresi",
+    "copyLink": "Bağlantıyı Kopyala",
+    "linkCopied": "Sergi bağlantısı panoya kopyalandı.",
+    "openPublicView": "Herkese Açık Vitrini Aç",
+    "layouts": {
+      "GRID": "Izgara",
+      "MASONRY": "Duvar (Masonry)",
+      "SHELF": "Vitrin Rafı",
+      "TIMELINE": "Zaman Çizelgesi",
+      "MAP": "Dünya Haritası"
+    },
+    "virtualTour": "Sanal Sergi Modu",
+    "exitVirtualTour": "Vitrin Görünümüne Dön",
+    "printView": "Yazdır",
+    "downloadPdf": "PDF İndir",
+    "featuredTitle": "Öne Çıkan Parçalar",
+    "featuredLimitError": "Bir sergide en fazla 6 kayıt öne çıkarılabilir.",
+    "pieceStory": "Parça Hikâyesi",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "noPieces": "Bu sergide henüz görüntülenecek herkese açık parça bulunmuyor."
+  },
+  "errors": {
+    "requiredField": "Bu alan zorunludur. İşleme devam etmek için lütfen doldurun.",
+    "titleTooLong": "Başlık en fazla 150 karakter olabilir. Lütfen kısaltarak tekrar deneyin.",
+    "invalidYear": "Yıl değeri 1000 ile 2099 arasında olmalıdır.",
+    "itemNotFound": "Aradığınız katalog öğesi bulunamadı. Silinmiş veya taşınmış olabilir. Katalog ana sayfasına dönebilirsiniz.",
+    "duplicateDetected": "Aynı başlık veya tanımlayıcıya sahip bir öğe zaten mevcut. Lütfen mevcut kaydı inceleyin.",
+    "unauthorizedEditor": "Bu işlem editör yetkisi gerektirir. Yeterli güven puanına ulaştığınızda bu özellik otomatik açılacaktır.",
+    "networkError": "Sunucuyla bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyebilirsiniz."
+  }
+}

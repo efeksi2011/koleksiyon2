@@ -1,0 +1,587 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  VISITOR
+  MEMBER
+  EDITOR
+  ADMIN
+}
+
+enum PrivacyLevel {
+  PRIVATE
+  UNLISTED
+  PUBLIC
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ROLLED_BACK
+}
+
+enum SuggestionType {
+  CREATE
+  UPDATE
+  REPORT_ERROR
+  REFERENCE_VALUE
+}
+
+enum ShowcaseLayout {
+  GRID
+  MASONRY
+  SHELF
+  TIMELINE
+  MAP
+}
+
+enum ReportTargetType {
+  CATALOG_ITEM
+  COLLECTION_ENTRY
+  EXHIBITION
+  COMMENT
+  FORUM_TOPIC
+  USER
+}
+
+enum ReportStatus {
+  PENDING
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}
+
+enum NotificationType {
+  SUGGESTION_APPROVED
+  SUGGESTION_REJECTED
+  NEW_FOLLOWER
+  COMMENT_ON_ENTRY
+  PROJECT_INVITE
+  CHALLENGE_ANNOUNCEMENT
+  BADGE_EARNED
+  SYSTEM
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  email               String               @unique
+  passwordHash        String?
+  googleId            String?              @unique
+  username            String               @unique
+  name                String
+  bio                 String?
+  avatarUrl           String?
+  role                UserRole             @default(MEMBER)
+  trustScore          Int                  @default(0)
+  isEmailVerified     Boolean              @default(false)
+  deletedAt           DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  notifyOnComments    Boolean              @default(true)
+  notifyOnFollows     Boolean              @default(true)
+  notifyOnSuggestions Boolean              @default(true)
+  notifyEmail         Boolean              @default(false)
+
+  collections         Collection[]
+  catalogSuggestions  Suggestion[]
+  authoredVersions    CatalogItemVersion[]
+  wishlists           Wishlist[]
+  exhibitions         Exhibition[]
+  comments            Comment[]
+  likes               Like[]
+  saves               Save[]
+  projectMemberships  ProjectMember[]
+  challengeEntries    ChallengeEntry[]
+  badges              UserBadge[]
+  filedReports        Report[]             @relation("Reporter")
+  moderationDecisions Report[]             @relation("Moderator")
+  notifications       Notification[]
+  following           Follow[]             @relation("UserFollowing")
+  followers           Follow[]             @relation("UserFollowers")
+  referenceValues     CatalogItemReferenceValue[]
+
+  @@index([role])
+  @@index([trustScore])
+}
+
+model Follow {
+  id          String   @id @default(uuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model Category {
+  id            String            @id @default(uuid())
+  slug          String            @unique
+  nameTr        String
+  nameEn        String
+  descriptionTr String?
+  descriptionEn String?
+  icon          String?
+  parentId      String?
+  parent        Category?         @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children      Category[]        @relation("CategoryHierarchy")
+  hasBarcodes   Boolean           @default(false)
+  sortOrder     Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  template      CategoryTemplate?
+  catalogItems  CatalogItem[]
+  collections   Collection[]
+  forumTopics   ForumTopic[]
+
+  @@index([parentId])
+}
+
+model CategoryTemplate {
+  id               String   @id @default(uuid())
+  categoryId       String   @unique
+  category         Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  fieldsSchema     Json
+  conditionsSchema Json
+  version          Int      @default(1)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model CatalogItem {
+  id              String                      @id @default(uuid())
+  categoryId      String
+  category        Category                    @relation(fields: [categoryId], references: [id])
+  subcategoryId   String?
+  title           String
+  originalTitle   String?
+  country         String?
+  year            Int?
+  description     String?
+  barcode         String?
+  customFields    Json                        @default("{}")
+  currentVersion  Int                         @default(1)
+  isApproved      Boolean                     @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+
+  images          CatalogItemImage[]
+  versions        CatalogItemVersion[]
+  suggestions     Suggestion[]
+  collectionItems CollectionEntry[]
+  wishlistItems   WishlistItem[]
+  referenceValues CatalogItemReferenceValue[]
+
+  @@index([categoryId])
+  @@index([barcode])
+  @@index([country])
+  @@index([year])
+  @@index([title])
+}
+
+model CatalogItemImage {
+  id            String      @id @default(uuid())
+  catalogItemId String
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  imageUrl      String
+  thumbnailUrl  String
+  isPrimary     Boolean     @default(false)
+  embedding     Json?
+  createdAt     DateTime    @default(now())
+
+  @@index([catalogItemId])
+}
+
+model CatalogItemVersion {
+  id            String      @id @default(uuid())
+  catalogItemId String
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  authorId      String
+  author        User        @relation(fields: [authorId], references: [id])
+  changeSummary String?
+  snapshotData  Json
+  createdAt     DateTime    @default(now())
+
+  @@unique([catalogItemId, versionNumber])
+  @@index([authorId])
+}
+
+model Suggestion {
+  id            String           @id @default(uuid())
+  type          SuggestionType   @default(UPDATE)
+  catalogItemId String?
+  catalogItem   CatalogItem?     @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User             @relation(fields: [userId], references: [id])
+  proposedData  Json
+  reviewerNote  String?
+  status        SuggestionStatus @default(PENDING)
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status])
+  @@index([userId])
+}
+
+model CatalogItemReferenceValue {
+  id             String      @id @default(uuid())
+  catalogItemId  String
+  catalogItem    CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  minEstimated   Decimal     @db.Decimal(10, 2)
+  maxEstimated   Decimal     @db.Decimal(10, 2)
+  currency       String      @default("TRY")
+  sourceCitation String
+  submittedById  String
+  submittedBy    User        @relation(fields: [submittedById], references: [id])
+  isApproved     Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([catalogItemId])
+}
+
+model Collection {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category?         @relation(fields: [categoryId], references: [id])
+  name        String
+  description String?
+  coverImage  String?
+  privacy     PrivacyLevel      @default(PUBLIC)
+  deletedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  entries     CollectionEntry[]
+  exhibitions Exhibition[]
+
+  @@index([userId])
+  @@index([privacy])
+}
+
+model CollectionEntry {
+  id                   String                 @id @default(uuid())
+  collectionId         String
+  collection           Collection             @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  catalogItemId        String
+  catalogItem          CatalogItem            @relation(fields: [catalogItemId], references: [id])
+  condition            String
+  acquisitionDate      DateTime?
+  acquisitionPlace     String?
+  paidPrice            Decimal?               @db.Decimal(10, 2)
+  currency             String?                @default("TRY")
+  isPricePrivate       Boolean                @default(true)
+  personalNotes        String?
+  storyMarkdown        String?
+  privacy              PrivacyLevel           @default(PUBLIC)
+  tags                 String[]               @default([])
+  customOrder          Int                    @default(0)
+  isFeatured           Boolean                @default(false)
+  deletedAt            DateTime?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  photos               EntryPhoto[]
+  valueHistory         EntryValueNote[]
+  exhibitionItems      ExhibitionItem[]
+  comments             Comment[]
+  likes                Like[]
+  saves                Save[]
+  challengeSubmissions ChallengeEntry[]
+
+  @@index([collectionId])
+  @@index([catalogItemId])
+  @@index([privacy])
+}
+
+model EntryPhoto {
+  id           String          @id @default(uuid())
+  entryId      String
+  entry        CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  photoUrl     String
+  thumbnailUrl String
+  caption      String?
+  sortOrder    Int             @default(0)
+  createdAt    DateTime        @default(now())
+
+  @@index([entryId])
+}
+
+model EntryValueNote {
+  id         String          @id @default(uuid())
+  entryId    String
+  entry      CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  valuation  Decimal         @db.Decimal(10, 2)
+  currency   String          @default("TRY")
+  note       String?
+  recordedAt DateTime        @default(now())
+
+  @@index([entryId])
+}
+
+model Wishlist {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  items       WishlistItem[]
+
+  @@index([userId])
+}
+
+model WishlistItem {
+  id            String      @id @default(uuid())
+  wishlistId    String
+  wishlist      Wishlist    @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  catalogItemId String
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id])
+  priority      Int         @default(1)
+  notes         String?
+  createdAt     DateTime    @default(now())
+
+  @@unique([wishlistId, catalogItemId])
+}
+
+model Exhibition {
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId  String?
+  collection    Collection?      @relation(fields: [collectionId], references: [id])
+  slug          String           @unique
+  title         String
+  shortBio      String?
+  coverImage    String?
+  layout        ShowcaseLayout   @default(GRID)
+  themeName     String           @default("classic-slate")
+  fontPairing   String           @default("serif-sans")
+  isVirtualTour Boolean          @default(false)
+  privacy       PrivacyLevel     @default(PUBLIC)
+  deletedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  items         ExhibitionItem[]
+  comments      Comment[]
+  likes         Like[]
+
+  @@index([userId])
+  @@index([slug])
+}
+
+model ExhibitionItem {
+  id           String          @id @default(uuid())
+  exhibitionId String
+  exhibition   Exhibition      @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  entryId      String
+  entry        CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tourStep     Int?
+  customNote   String?
+  sortOrder    Int             @default(0)
+
+  @@unique([exhibitionId, entryId])
+  @@index([exhibitionId])
+}
+
+model Comment {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId      String?
+  entry        CollectionEntry? @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  exhibitionId String?
+  exhibition   Exhibition?      @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  content      String
+  deletedAt    DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([entryId])
+  @@index([exhibitionId])
+  @@index([userId])
+}
+
+model Like {
+  id           String           @id @default(uuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId      String?
+  entry        CollectionEntry? @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  exhibitionId String?
+  exhibition   Exhibition?      @relation(fields: [exhibitionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+
+  @@unique([userId, entryId])
+  @@unique([userId, exhibitionId])
+}
+
+model Save {
+  id        String          @id @default(uuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId   String
+  entry     CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@unique([userId, entryId])
+}
+
+model Project {
+  id          String          @id @default(uuid())
+  title       String
+  description String
+  targetGoal  String
+  creatorId   String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  members     ProjectMember[]
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress  Int      @default(0)
+  joinedAt  DateTime @default(now())
+
+  @@unique([projectId, userId])
+}
+
+model Challenge {
+  id          String           @id @default(uuid())
+  title       String
+  prompt      String
+  startDate   DateTime
+  endDate     DateTime
+  isActive    Boolean          @default(true)
+  createdById String
+  createdAt   DateTime         @default(now())
+
+  entries     ChallengeEntry[]
+}
+
+model ChallengeEntry {
+  id          String          @id @default(uuid())
+  challengeId String
+  challenge   Challenge       @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId     String
+  entry       CollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  story       String?
+  submittedAt DateTime        @default(now())
+
+  @@unique([challengeId, entryId])
+}
+
+model ForumTopic {
+  id         String      @id @default(uuid())
+  categoryId String
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  authorId   String
+  title      String
+  isPinned   Boolean     @default(false)
+  isLocked   Boolean     @default(false)
+  deletedAt  DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  posts      ForumPost[]
+
+  @@index([categoryId])
+}
+
+model ForumPost {
+  id        String     @id @default(uuid())
+  topicId   String
+  topic     ForumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  authorId  String
+  content   String
+  deletedAt DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([topicId])
+}
+
+model Badge {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  nameTr      String
+  nameEn      String
+  description String
+  icon        String
+  criteria    Json
+  createdAt   DateTime    @default(now())
+
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedAt DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Report {
+  id          String           @id @default(uuid())
+  reporterId  String
+  reporter    User             @relation("Reporter", fields: [reporterId], references: [id])
+  targetType  ReportTargetType
+  targetId    String
+  reason      String
+  details     String?
+  status      ReportStatus     @default(PENDING)
+  actionTaken String?
+  moderatorId String?
+  moderator   User?            @relation("Moderator", fields: [moderatorId], references: [id])
+  resolvedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([status])
+  @@index([targetType, targetId])
+}
