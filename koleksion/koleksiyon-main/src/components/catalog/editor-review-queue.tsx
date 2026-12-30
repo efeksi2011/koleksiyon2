@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { SuggestionRecord, CatalogItemData } from '../../services/catalog/catalog-engine';
 import { CheckCircle2, XCircle, AlertCircle, Clock, ShieldCheck } from 'lucide-react';
 
@@ -100,8 +101,16 @@ export const EditorReviewQueue: React.FC<EditorReviewQueueProps> = ({
                       : 'Güncelleme'}
                   </span>
                 </div>
-                <div className="text-[11px] text-surface-500 mt-1">
-                  Öneren: {s.userId} • {new Date(s.createdAt).toLocaleDateString('tr-TR')}
+                <div className="text-[11px] text-surface-500 mt-1 flex items-center gap-1">
+                  <span>Öneren:</span>
+                  <Link
+                    href={`/profile/${s.userId}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+                  >
+                    @{s.userId}
+                  </Link>
+                  <span>• {new Date(s.createdAt).toLocaleDateString('tr-TR')}</span>
                 </div>
               </button>
             );

@@ -27,16 +27,29 @@ import {
   FileSpreadsheet,
   Layers,
   Star,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface CollectionManagerProps {
   initialCollections: CollectionData[];
   initialEntries: CollectionEntryData[];
+  completedCollectionIds?: string[];
+  onCollectionsChange?: (collections: CollectionData[]) => void;
+  onEntriesChange?: (entries: CollectionEntryData[]) => void;
+  onCollectionCreated?: (collection: CollectionData) => void;
+  onEntryAdded?: (entry: CollectionEntryData) => void;
+  onCollectionCompleted?: (collection: CollectionData) => void;
 }
 
 export const CollectionManager: React.FC<CollectionManagerProps> = ({
   initialCollections,
   initialEntries,
+  completedCollectionIds = [],
+  onCollectionsChange,
+  onEntriesChange,
+  onCollectionCreated,
+  onEntryAdded,
+  onCollectionCompleted,
 }) => {
   const [collections, setCollections] = useState<CollectionData[]>(initialCollections);
   const [selectedColId, setSelectedColId] = useState<string>(initialCollections[0]?.id ?? '');
@@ -181,7 +194,10 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
       updatedAt: new Date(),
     };
 
-    setCollections((prev) => [...prev, newCol]);
+    const nextCollections = [...collections, newCol];
+    setCollections(nextCollections);
+    onCollectionsChange?.(nextCollections);
+    onCollectionCreated?.(newCol);
     setSelectedColId(newCol.id);
     setNewColName('');
     setNewColDesc('');
@@ -222,7 +238,10 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
       updatedAt: new Date(),
     };
 
-    setEntries((prev) => [newEntry, ...prev]);
+    const nextEntries = [newEntry, ...entries];
+    setEntries(nextEntries);
+    onEntriesChange?.(nextEntries);
+    onEntryAdded?.(newEntry);
     setShowNewEntryModal(false);
     // Formu temizle
     setEntryTitle('');
@@ -338,6 +357,24 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
             <Plus className="w-4 h-4" />
             Koleksiyonuma Parça Ekle
           </button>
+
+          {currentCollection && onCollectionCompleted && (
+            completedCollectionIds.includes(currentCollection.id) ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg min-h-touch">
+                <CheckCircle2 className="w-4 h-4" />
+                Tamamlandı
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onCollectionCompleted(currentCollection)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-lg min-h-touch"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Koleksiyonu Tamamla
+              </button>
+            )
+          )}
         </div>
       </div>
 

@@ -27,9 +27,29 @@ import {
   Search,
   Filter,
   Bookmark,
+  Sparkles,
 } from 'lucide-react';
 
 import { INITIAL_CATALOG_ITEMS as INITIAL_ITEMS } from '../lib/demo-catalog-data';
+import {
+  ACTIVE_USERNAME,
+  INITIAL_COLLECTIONS,
+  INITIAL_ENTRIES,
+  loadCollectionsFromStorage,
+  loadEntriesFromStorage,
+  loadProfilesFromStorage,
+  loadXpConfigFromStorage,
+  loadXpStatesFromStorage,
+  saveCollectionsToStorage,
+  saveEntriesToStorage,
+  saveProfilesToStorage,
+  saveXpStatesToStorage,
+} from '../lib/demo-profile-data';
+import {
+  XpActionKey,
+  awardXp,
+  createInitialXpState,
+} from '../services/xp/xp-engine';
 
 const SAMPLE_COLLECTIONS: CollectionData[] = [
   {
@@ -102,8 +122,17 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<'catalog' | 'propose' | 'collections' | 'editor'>('catalog');
   const [selectedCategory, setSelectedCategory] = useState<string>('pul');
   const [searchQuery, setSearchQuery] = useState('');
+  const [userCollections, setUserCollections] = useState<CollectionData[]>(INITIAL_COLLECTIONS);
+  const [userEntries, setUserEntries] = useState<CollectionEntryData[]>(INITIAL_ENTRIES);
+  const [completedCollectionIds, setCompletedCollectionIds] = useState<string[]>([]);
+  const [xpToast, setXpToast] = useState<string | null>(null);
 
   useEffect(() => {
+    setUserCollections(loadCollectionsFromStorage());
+    setUserEntries(loadEntriesFromStorage());
+    const profiles = loadProfilesFromStorage();
+    setCompletedCollectionIds(profiles[ACTIVE_USERNAME]?.completedCollectionIds ?? []);
+
     const params = new URLSearchParams(window.location.search);
     const tabParam = params.get('tab');
     const categoryParam = params.get('category');
@@ -121,6 +150,21 @@ export default function HomePage() {
       setSelectedCategory(categoryParam);
     }
   }, []);
+
+  const grantUserXp = (username: string, actionKey: XpActionKey, note?: string): number => {
+    const config = loadXpConfigFromStorage();
+    const states = loadXpStatesFromStorage();
+    const current = states[username] ?? createInitialXpState();
+    const { nextState, awardedPoints } = awardXp(current, actionKey, config, note);
+
+    if (awardedPoints > 0) {
+      saveXpStatesToStorage({ ...states, [username]: nextState });
+      if (username === ACTIVE_USERNAME) {
+        setXpToast(`+${awardedPoints} XP kazanıldı: ${config[actionKey].labelTr}`);
+      }
+    }
+    return awardedPoints;
+  };
 
   // Form durumu
   const [formTitle, setFormTitle] = useState('');
@@ -289,6 +333,19 @@ export default function HomePage() {
           </button>
         </div>
       </div>
+
+      {/* XP Kazanım Bildirimi */}
+      {xpToast && (
+        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-semibold">
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>{xpToast}</span>
+          </div>
+          <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
+            Profile Git
+          </Link>
+        </div>
+      )}
 
       {/* Kategori Seçici Barı (10 Dinamik Şablon - Yalnızca Katalog ve Öneri Sekmelerinde) */}
       {(activeTab === 'catalog' || activeTab === 'propose') && (
@@ -656,8 +713,46 @@ export default function HomePage() {
       {/* TAB: KOLEKSİYONUM (Aşama 2) */}
       {activeTab === 'collections' && (
         <CollectionManager
-          initialCollections={SAMPLE_COLLECTIONS}
-          initialEntries={SAMPLE_ENTRIES}
+          initialCollections={userCollections}
+          initialEntries={userEntries}
+          completedCollectionIds={completedCollectionIds}
+          onCollectionsChange={(cols) => {
+            setUserCollections(cols);
+            saveCollectionsToStorage(cols);
+          }}
+          onEntriesChange={(ents) => {
+            setUserEntries(ents);
+            saveEntriesToStorage(ents);
+          }}
+          onCollectionCreated={(col) => {
+            grantUserXp(ACTIVE_USERNAME, 'FIRST_COLLECTION', col.name);
+          }}
+          onEntryAdded={(entry) => {
+            const firstAward = grantUserXp(ACTIVE_USERNAME, 'FIRST_ITEM', entry.catalogItem?.title);
+            if (firstAward === 0) {
+              grantUserXp(ACTIVE_USERNAME, 'ADD_ITEM', entry.catalogItem?.title);
+            }
+          }}
+          onCollectionCompleted={(col) => {
+            const nextCompleted = completedCollectionIds.includes(col.id)
+              ? completedCollectionIds
+              : [...completedCollectionIds, col.id];
+            setCompletedCollectionIds(nextCompleted);
+
+            const profiles = loadProfilesFromStorage();
+            const currentProfile = profiles[ACTIVE_USERNAME];
+            if (currentProfile) {
+              saveProfilesToStorage({
+                ...profiles,
+                [ACTIVE_USERNAME]: {
+                  ...currentProfile,
+                  completedCollectionIds: nextCompleted,
+                },
+              });
+            }
+
+            grantUserXp(ACTIVE_USERNAME, 'FIRST_COLLECTION_COMPLETE', col.name);
+          }}
         />
       )}
 
@@ -676,8 +771,35 @@ export default function HomePage() {
           <EditorReviewQueue
             suggestions={suggestions}
             onApprove={(id, note) => {
+              const approvedSuggestion = suggestions.find((s) => s.id === id);
               setSuggestions((prev) => prev.filter((s) => s.id !== id));
-              alert(`Öneri onaylandı ve yayınlandı (+10 Güven Puanı eklendi). Not: ${note ?? 'Yok'}`);
+
+              let xpAwarded = 0;
+              if (approvedSuggestion) {
+                const targetUser = approvedSuggestion.userId;
+                xpAwarded = grantUserXp(
+                  targetUser,
+                  'APPROVED_SUGGESTION',
+                  approvedSuggestion.proposedData.title
+                );
+
+                const profiles = loadProfilesFromStorage();
+                const targetProfile = profiles[targetUser];
+                if (targetProfile) {
+                  saveProfilesToStorage({
+                    ...profiles,
+                    [targetUser]: {
+                      ...targetProfile,
+                      trustScore: targetProfile.trustScore + 10,
+                      approvedSuggestionCount: targetProfile.approvedSuggestionCount + 1,
+                    },
+                  });
+                }
+              }
+
+              alert(
+                `Öneri onaylandı ve yayınlandı (+10 Güven Puanı${xpAwarded > 0 ? `, +${xpAwarded} XP` : ''} eklendi). Not: ${note ?? 'Yok'}`
+              );
             }}
             onReject={(id, note) => {
               setSuggestions((prev) => prev.filter((s) => s.id !== id));

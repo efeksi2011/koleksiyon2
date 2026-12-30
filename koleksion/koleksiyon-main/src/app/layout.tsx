@@ -26,10 +26,17 @@ export default function RootLayout({
               <span>Koleksiyon Platformu</span>
             </Link>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <div className="text-xs px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 font-medium">
                 Güven Puanı: 65 (Editör)
               </div>
+              <Link
+                href="/profile"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 transition-colors min-h-touch"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Profilim</span>
+              </Link>
             </div>
           </div>
         </header>
@@ -54,7 +61,7 @@ export default function RootLayout({
             </Link>
 
             <Link
-              href="#katalog"
+              href="/?tab=catalog"
               className="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-surface-600 dark:text-surface-400 hover:text-brand-600 dark:hover:text-brand-400 min-h-touch"
             >
               <BookOpen className="w-5 h-5" />
@@ -63,7 +70,7 @@ export default function RootLayout({
 
             {/* Orta Ekle (Kamera / Tanıma) Düğmesi */}
             <Link
-              href="#ekle"
+              href="/?tab=propose"
               className="flex flex-col items-center justify-center -mt-4 text-[10px] font-medium text-white min-h-touch"
             >
               <div className="w-12 h-12 rounded-full bg-brand-600 shadow-lg flex items-center justify-center hover:bg-brand-700 transition-colors">
@@ -73,7 +80,7 @@ export default function RootLayout({
             </Link>
 
             <Link
-              href="#koleksiyonum"
+              href="/?tab=collections"
               className="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-surface-600 dark:text-surface-400 hover:text-brand-600 dark:hover:text-brand-400 min-h-touch"
             >
               <Bookmark className="w-5 h-5" />
@@ -81,7 +88,7 @@ export default function RootLayout({
             </Link>
 
             <Link
-              href="#profil"
+              href="/profile"
               className="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-surface-600 dark:text-surface-400 hover:text-brand-600 dark:hover:text-brand-400 min-h-touch"
             >
               <User className="w-5 h-5" />
