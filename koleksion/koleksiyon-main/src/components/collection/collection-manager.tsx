@@ -28,6 +28,7 @@ import {
   Layers,
   Star,
   CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface CollectionManagerProps {
@@ -88,6 +89,9 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   // CSV Sihirbazı Aç/Kapat
   const [showCsvWizard, setShowCsvWizard] = useState(false);
 
+  // Koleksiyon Tamamlama Onay Modalı
+  const [completeConfirmCol, setCompleteConfirmCol] = useState<CollectionData | null>(null);
+
   // Filtre ve Sıralama
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCondition, setFilterCondition] = useState('');
@@ -95,6 +99,9 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const currentCollection = collections.find((c) => c.id === selectedColId) ?? collections[0];
+  const isCollectionCompleted = Boolean(
+    currentCollection && completedCollectionIds.includes(currentCollection.id)
+  );
   const template = getCategoryTemplate(currentCollection?.categorySlug || entryCategory || 'genel');
 
   // Koleksiyon parçaları
@@ -147,6 +154,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   };
 
   const handleBulkAddTags = () => {
+    if (isCollectionCompleted) return;
     if (!bulkTagInput.trim()) return;
     const newTags = bulkTagInput.split(',').map((t) => t.trim()).filter(Boolean);
     setEntries((prev) =>
@@ -162,6 +170,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   };
 
   const handleBulkChangeCondition = () => {
+    if (isCollectionCompleted) return;
     if (!bulkConditionInput) return;
     setEntries((prev) =>
       prev.map((e) =>
@@ -173,6 +182,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   };
 
   const handleBulkDelete = () => {
+    if (isCollectionCompleted) return;
     if (!confirm(`Seçilen ${selectedEntryIds.length} kaydı silmek istediğinize emin misiniz?`)) return;
     setEntries((prev) => prev.filter((e) => !selectedEntryIds.includes(e.id)));
     setSelectedEntryIds([]);
@@ -207,6 +217,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
   // Yeni Parça Ekleme (Madde 6.2, 6.4, 6.6)
   const handleAddEntry = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCollectionCompleted) return;
     if (!entryTitle.trim()) return;
 
     const newEntry: CollectionEntryData = {
@@ -342,8 +353,11 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
 
           <button
             type="button"
-            onClick={() => setShowCsvWizard(!showCsvWizard)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 dark:bg-brand-950/60 dark:text-brand-300 hover:bg-brand-100 rounded-lg min-h-touch"
+            onClick={() => {
+              if (!isCollectionCompleted) setShowCsvWizard(!showCsvWizard);
+            }}
+            disabled={isCollectionCompleted}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 dark:bg-brand-950/60 dark:text-brand-300 hover:bg-brand-100 rounded-lg min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             CSV İçe / Dışa Aktar
@@ -351,23 +365,26 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
 
           <button
             type="button"
-            onClick={() => setShowNewEntryModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm min-h-touch"
+            onClick={() => {
+              if (!isCollectionCompleted) setShowNewEntryModal(true);
+            }}
+            disabled={isCollectionCompleted}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
             Koleksiyonuma Parça Ekle
           </button>
 
           {currentCollection && onCollectionCompleted && (
-            completedCollectionIds.includes(currentCollection.id) ? (
+            isCollectionCompleted ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg min-h-touch">
-                <CheckCircle2 className="w-4 h-4" />
-                Tamamlandı
+                <Lock className="w-3.5 h-3.5" />
+                Tamamlandı (Kilitli)
               </span>
             ) : (
               <button
                 type="button"
-                onClick={() => onCollectionCompleted(currentCollection)}
+                onClick={() => setCompleteConfirmCol(currentCollection)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-lg min-h-touch"
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -378,8 +395,17 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
         </div>
       </div>
 
+      {isCollectionCompleted && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>
+            Bu koleksiyon <strong>tamamlandı</strong> olarak işaretlenmiştir ve kalıcı olarak kilitlidir. Üzerinde yeni parça ekleme, düzenleme veya silme işlemi yapılamaz.
+          </span>
+        </div>
+      )}
+
       {/* CSV SİHİRBAZI PANELİ */}
-      {showCsvWizard && (
+      {showCsvWizard && !isCollectionCompleted && (
         <CsvWizard
           collection={currentCollection}
           existingEntries={colEntries}
@@ -439,6 +465,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
       </div>
 
       {/* TOPLU İŞLEM ÇUBUĞU (Madde 6.7) */}
+      {!isCollectionCompleted && (
       <div className="flex items-center justify-between p-2.5 bg-surface-50 dark:bg-surface-900/60 rounded-lg border border-surface-200 dark:border-surface-800 text-xs">
         <div className="flex items-center gap-3">
           <button
@@ -489,6 +516,7 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* PARÇA KARTLARI LİSTESİ */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -505,17 +533,24 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
             >
               {/* Seçim Onay Kutusu */}
               <div className="flex items-start justify-between">
-                <button
-                  type="button"
-                  onClick={() => toggleSelectEntry(entry.id)}
-                  className="p-1 -m-1 text-surface-400 hover:text-brand-600 min-h-touch min-w-touch flex items-center justify-center"
-                >
-                  {isSelected ? (
-                    <CheckSquare className="w-5 h-5 text-brand-600" />
-                  ) : (
-                    <Square className="w-5 h-5" />
-                  )}
-                </button>
+                {!isCollectionCompleted ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleSelectEntry(entry.id)}
+                    className="p-1 -m-1 text-surface-400 hover:text-brand-600 min-h-touch min-w-touch flex items-center justify-center"
+                  >
+                    {isSelected ? (
+                      <CheckSquare className="w-5 h-5 text-brand-600" />
+                    ) : (
+                      <Square className="w-5 h-5" />
+                    )}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-surface-400">
+                    <Lock className="w-3.5 h-3.5" />
+                    Kilitli
+                  </span>
+                )}
 
                 <div className="flex items-center gap-1.5">
                   {entry.isFeatured && (
@@ -899,6 +934,49 @@ export const CollectionManager: React.FC<CollectionManagerProps> = ({
                 className="px-4 py-1.5 text-xs font-bold text-white bg-brand-600 rounded-md disabled:opacity-50"
               >
                 Kondisyonu Güncelle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 5: KOLEKSİYONU TAMAMLA ONAY EKRANI */}
+      {completeConfirmCol && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md p-6 bg-white dark:bg-surface-900 rounded-xl border border-amber-300 dark:border-amber-800 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-base font-bold text-surface-900 dark:text-surface-100">
+                  Koleksiyonu Tamamlamak Üzeresiniz
+                </h4>
+                <p className="text-xs text-surface-600 dark:text-surface-300 leading-relaxed">
+                  <strong>&ldquo;{completeConfirmCol.name}&rdquo;</strong> koleksiyonunu tamamladığınızda bu koleksiyon bir daha <strong>değiştirilemeyecektir</strong> (parça ekleme, düzenleme, toplu işlem ve silme kilitlenir).
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2 border-t border-surface-100 dark:border-surface-800">
+              <button
+                type="button"
+                onClick={() => setCompleteConfirmCol(null)}
+                className="px-4 py-2 text-xs font-semibold text-surface-700 dark:text-surface-300 bg-surface-100 dark:bg-surface-800 hover:bg-surface-200 rounded-lg min-h-touch"
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCollectionCompleted?.(completeConfirmCol);
+                  setCompleteConfirmCol(null);
+                  setShowCsvWizard(false);
+                  setSelectedEntryIds([]);
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm min-h-touch"
+              >
+                Onayla
               </button>
             </div>
           </div>

@@ -437,7 +437,9 @@ export default function HomePage() {
       {/* Kategori Seçici Barı (10 Dinamik Şablon - Yalnızca Katalog ve Öneri Sekmelerinde) */}
       {(activeTab === 'catalog' || activeTab === 'propose') && (
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-          {Object.entries(INITIAL_CATEGORY_TEMPLATES).map(([slug, tmpl]) => {
+          {Object.entries(INITIAL_CATEGORY_TEMPLATES)
+            .filter(([slug]) => slug !== 'genel')
+            .map(([slug, tmpl]) => {
             const isSelected =
               selectedCategory === slug && !(activeTab === 'propose' && isProposingCategory);
             return (
