@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_XP_CONFIG,
   awardXp,
+  calculateConsecutiveLoginDays,
   calculateLevel,
   cloneDefaultXpConfig,
   createInitialXpState,
@@ -72,13 +73,32 @@ describe('XP ve Rozet Sistemi Testleri', () => {
       submittedSuggestionCount: 0,
       approvedSuggestionCount: 0,
       loginDaysCount: 1,
+      consecutiveLoginDays: 1,
+      trustScore: 65,
       isRegistered: true,
       totalXp: 65,
     });
-    expect(partialBadges).toHaveLength(10);
+    expect(partialBadges).toHaveLength(12);
+    expect(partialBadges.every((b) => b.xpReward > 0)).toBe(true);
     expect(partialBadges.find((b) => b.nameTr === 'İlk Adım')?.earned).toBe(true);
     expect(partialBadges.find((b) => b.nameTr === 'Yeni Üye')?.earned).toBe(true);
     expect(partialBadges.find((b) => b.nameTr === 'Koleksiyoncu')?.earned).toBe(false);
+    expect(partialBadges.find((b) => b.nameTr === 'Sürekli Kullanıcı')?.earned).toBe(false);
+    expect(partialBadges.find((b) => b.nameTr === 'Güvenilir')?.earned).toBe(false);
+
+    const streak = calculateConsecutiveLoginDays([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+    ]);
+    expect(streak).toBe(10);
 
     const allEarnedBadges = evaluateBadges({
       collectionCount: 5,
@@ -87,13 +107,15 @@ describe('XP ve Rozet Sistemi Testleri', () => {
       completedCollectionCount: 1,
       submittedSuggestionCount: 1,
       approvedSuggestionCount: 1,
-      loginDaysCount: 7,
+      loginDaysCount: 10,
+      consecutiveLoginDays: streak,
+      trustScore: 100,
       isRegistered: true,
       totalXp: 500,
     });
     expect(allEarnedBadges.every((b) => b.earned)).toBe(true);
 
     const newlyUnlocked = detectNewlyEarnedBadges(partialBadges, allEarnedBadges);
-    expect(newlyUnlocked.length).toBe(8);
+    expect(newlyUnlocked.length).toBe(10);
   });
 });

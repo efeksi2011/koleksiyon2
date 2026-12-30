@@ -51,6 +51,7 @@ import {
   UserBadge,
   XpActionKey,
   awardXp,
+  calculateConsecutiveLoginDays,
   createInitialXpState,
   detectNewlyEarnedBadges,
   evaluateBadges,
@@ -203,6 +204,8 @@ export default function HomePage() {
       approvedSuggestionCount:
         profileOverride?.approvedSuggestionCount ?? activeProfile?.approvedSuggestionCount ?? 0,
       loginDaysCount: activeProfile?.loginDates?.length ?? 1,
+      consecutiveLoginDays: calculateConsecutiveLoginDays(activeProfile?.loginDates ?? []),
+      trustScore: activeProfile?.trustScore ?? 0,
       isRegistered: true,
       totalXp: xpStates[ACTIVE_USERNAME]?.totalXp ?? 0,
     });
@@ -212,7 +215,7 @@ export default function HomePage() {
     const newlyEarned = detectNewlyEarnedBadges(prevBadges, nextBadges);
     if (newlyEarned.length > 0) {
       setBadgeToast(
-        `Yeni Rozet Kazanıldı: ${newlyEarned.map((b) => b.nameTr).join(', ')}`
+        `Yeni Rozet Kazanıldı: ${newlyEarned.map((b) => `${b.nameTr} (+${b.xpReward} XP)`).join(', ')}`
       );
     }
   };

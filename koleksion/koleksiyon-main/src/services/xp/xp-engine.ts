@@ -46,6 +46,8 @@ export interface BadgeEvaluationStats {
   submittedSuggestionCount: number;
   approvedSuggestionCount: number;
   loginDaysCount: number;
+  consecutiveLoginDays?: number;
+  trustScore?: number;
   isRegistered?: boolean;
   totalXp: number;
 }
@@ -57,6 +59,7 @@ export interface UserBadge {
   nameTr: string;
   descriptionTr: string;
   icon: 'folder' | 'sparkles' | 'trophy' | 'shield' | 'award' | 'layers' | 'calendar' | 'user' | 'plus';
+  xpReward: number;
   earned: boolean;
   progressText?: string;
 }
@@ -201,8 +204,35 @@ export function calculateLevel(totalXp: number): LevelInfo {
   };
 }
 
+export function calculateConsecutiveLoginDays(loginDates: string[]): number {
+  const uniqueDays = Array.from(
+    new Set(loginDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+  ).sort();
+
+  if (uniqueDays.length === 0) return 0;
+
+  let maxStreak = 1;
+  let currentStreak = 1;
+
+  for (let i = 1; i < uniqueDays.length; i++) {
+    const prevMs = Date.parse(`${uniqueDays[i - 1]}T00:00:00Z`);
+    const currMs = Date.parse(`${uniqueDays[i]}T00:00:00Z`);
+    const diffDays = Math.round((currMs - prevMs) / (1000 * 60 * 60 * 24));
+    if (diffDays === 1) {
+      currentStreak += 1;
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
+    } else {
+      currentStreak = 1;
+    }
+  }
+
+  return maxStreak;
+}
+
 export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
   const isRegistered = stats.isRegistered ?? true;
+  const consecutiveDays = stats.consecutiveLoginDays ?? 0;
+  const trustScore = stats.trustScore ?? 0;
 
   return [
     // Koleksiyon Başarıları
@@ -213,6 +243,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'İlk Adım',
       descriptionTr: 'İlk koleksiyonunu oluştur.',
       icon: 'folder',
+      xpReward: 50,
       earned: stats.collectionCount >= 1,
       progressText: `${Math.min(stats.collectionCount, 1)} / 1 koleksiyon`,
     },
@@ -223,6 +254,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Koleksiyoncu',
       descriptionTr: '10 öğeye ulaş.',
       icon: 'sparkles',
+      xpReward: 30,
       earned: stats.itemCount >= 10,
       progressText: `${Math.min(stats.itemCount, 10)} / 10 öğe`,
     },
@@ -233,6 +265,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Tutkulu Koleksiyoncu',
       descriptionTr: '50 öğeye ulaş.',
       icon: 'award',
+      xpReward: 75,
       earned: stats.itemCount >= 50,
       progressText: `${Math.min(stats.itemCount, 50)} / 50 öğe`,
     },
@@ -243,6 +276,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Usta Koleksiyoncu',
       descriptionTr: '100 öğeye ulaş.',
       icon: 'trophy',
+      xpReward: 150,
       earned: stats.itemCount >= 100,
       progressText: `${Math.min(stats.itemCount, 100)} / 100 öğe`,
     },
@@ -253,6 +287,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Çeşitlilik',
       descriptionTr: '5 farklı kategoride koleksiyon oluştur.',
       icon: 'layers',
+      xpReward: 60,
       earned: stats.distinctCategoryCount >= 5,
       progressText: `${Math.min(stats.distinctCategoryCount, 5)} / 5 kategori`,
     },
@@ -265,6 +300,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Yeni Üye',
       descriptionTr: 'İlk kez kayıt ol.',
       icon: 'user',
+      xpReward: 10,
       earned: isRegistered,
       progressText: isRegistered ? '1 / 1 kayıt' : '0 / 1 kayıt',
     },
@@ -275,8 +311,20 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Aktif Kullanıcı',
       descriptionTr: '7 farklı günde platforma giriş yap.',
       icon: 'calendar',
+      xpReward: 40,
       earned: stats.loginDaysCount >= 7,
       progressText: `${Math.min(stats.loginDaysCount, 7)} / 7 gün`,
+    },
+    {
+      id: 'badge_continuous_user_10',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Sürekli Kullanıcı',
+      descriptionTr: '10 gün art arda platforma giriş yap.',
+      icon: 'calendar',
+      xpReward: 80,
+      earned: consecutiveDays >= 10,
+      progressText: `${Math.min(consecutiveDays, 10)} / 10 gün art arda`,
     },
     {
       id: 'badge_contributor',
@@ -285,6 +333,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Katkıcı',
       descriptionTr: 'İlk katalog önerini yap.',
       icon: 'plus',
+      xpReward: 15,
       earned: stats.submittedSuggestionCount >= 1,
       progressText: `${Math.min(stats.submittedSuggestionCount, 1)} / 1 öneri`,
     },
@@ -295,6 +344,7 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Yenilikçi',
       descriptionTr: '1 yeni katalog önerin onaylansın.',
       icon: 'shield',
+      xpReward: 25,
       earned: stats.approvedSuggestionCount >= 1,
       progressText: `${Math.min(stats.approvedSuggestionCount, 1)} / 1 onay`,
     },
@@ -305,8 +355,20 @@ export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
       nameTr: 'Tamamlayıcı',
       descriptionTr: 'İlk koleksiyonunu tamamla.',
       icon: 'trophy',
+      xpReward: 100,
       earned: stats.completedCollectionCount >= 1,
       progressText: `${Math.min(stats.completedCollectionCount, 1)} / 1 tamamlama`,
+    },
+    {
+      id: 'badge_trustworthy_100',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Güvenilir',
+      descriptionTr: '100 güven puanına ulaş.',
+      icon: 'shield',
+      xpReward: 100,
+      earned: trustScore >= 100,
+      progressText: `${Math.min(Math.max(0, trustScore), 100)} / 100 puan`,
     },
   ];
 }

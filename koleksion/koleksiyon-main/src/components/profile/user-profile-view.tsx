@@ -41,6 +41,7 @@ import {
   UserXpState,
   XpActionKey,
   XpConfigMap,
+  calculateConsecutiveLoginDays,
   calculateLevel,
   cloneDefaultXpConfig,
   createInitialXpState,
@@ -140,6 +141,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
     submittedSuggestionCount: profile.submittedSuggestionCount ?? 0,
     approvedSuggestionCount: profile.approvedSuggestionCount,
     loginDaysCount: profile.loginDates?.length ?? 1,
+    consecutiveLoginDays: calculateConsecutiveLoginDays(profile.loginDates ?? []),
+    trustScore: profile.trustScore,
     isRegistered: true,
     totalXp: userXp.totalXp,
   });
@@ -232,6 +235,52 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
         return <Award className={cls} />;
     }
   };
+
+  const renderBadgeCard = (badge: UserBadge) => (
+    <div
+      key={badge.id}
+      className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
+        badge.earned
+          ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
+          : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-75'
+      }`}
+    >
+      <div
+        className={`p-2 rounded-lg shrink-0 ${
+          badge.earned
+            ? 'bg-amber-100 dark:bg-amber-900/50'
+            : 'bg-surface-200 dark:bg-surface-800'
+        }`}
+      >
+        {renderBadgeIcon(badge)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
+            {badge.nameTr}
+          </h4>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300 border border-brand-200/70 dark:border-brand-800">
+              +{badge.xpReward} XP
+            </span>
+            {badge.earned && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                Kazanıldı
+              </span>
+            )}
+          </div>
+        </div>
+        <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
+          {badge.descriptionTr}
+        </p>
+        {badge.progressText && (
+          <div className="text-[10px] font-semibold text-surface-400 mt-1.5">
+            İlerleme: {badge.progressText}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   const initials = profile.displayName
     .split(' ')
@@ -514,46 +563,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
             Koleksiyon Başarıları
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {collectionBadges.map((badge) => (
-              <div
-                key={badge.id}
-                className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
-                  badge.earned
-                    ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
-                    : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-70'
-                }`}
-              >
-                <div
-                  className={`p-2 rounded-lg shrink-0 ${
-                    badge.earned
-                      ? 'bg-amber-100 dark:bg-amber-900/50'
-                      : 'bg-surface-200 dark:bg-surface-800'
-                  }`}
-                >
-                  {renderBadgeIcon(badge)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
-                      {badge.nameTr}
-                    </h4>
-                    {badge.earned && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                        Kazanıldı
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
-                    {badge.descriptionTr}
-                  </p>
-                  {badge.progressText && (
-                    <div className="text-[10px] font-semibold text-surface-400 mt-1.5">
-                      İlerleme: {badge.progressText}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+            {collectionBadges.map(renderBadgeCard)}
           </div>
         </div>
 
@@ -563,46 +573,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
             Platform Başarıları
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {platformBadges.map((badge) => (
-              <div
-                key={badge.id}
-                className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
-                  badge.earned
-                    ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
-                    : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-70'
-                }`}
-              >
-                <div
-                  className={`p-2 rounded-lg shrink-0 ${
-                    badge.earned
-                      ? 'bg-amber-100 dark:bg-amber-900/50'
-                      : 'bg-surface-200 dark:bg-surface-800'
-                  }`}
-                >
-                  {renderBadgeIcon(badge)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
-                      {badge.nameTr}
-                    </h4>
-                    {badge.earned && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
-                        Kazanıldı
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
-                    {badge.descriptionTr}
-                  </p>
-                  {badge.progressText && (
-                    <div className="text-[10px] font-semibold text-surface-400 mt-1.5">
-                      İlerleme: {badge.progressText}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+            {platformBadges.map(renderBadgeCard)}
           </div>
         </div>
       </section>
