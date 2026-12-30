@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: UserProfilePageProps): Promis
 
   return {
     title: user
-      ? `${user.displayName} (@${user.username}) | Koleksiyon Platformu`
-      : `@${username} | Koleksiyon Platformu`,
+      ? `${user.displayName} (@${user.username}) | Collexy`
+      : `@${username} | Collexy`,
     description: user?.bio ?? 'Kayıtlı kullanıcı koleksiyon profili, rozetleri ve XP durumu.',
   };
 }

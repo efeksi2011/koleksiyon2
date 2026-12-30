@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Compass, BookOpen, PlusCircle, Bookmark, User } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Koleksiyon Platformu - Katalog ve Vitrin',
+  title: 'Collexy - Katalog ve Koleksiyon Platformu',
   description: 'Her türlü koleksiyonu kataloglama, sergileme ve paylaşma platformu.',
 };
 
@@ -21,9 +21,9 @@ export default function RootLayout({
           <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5 font-bold text-lg text-surface-900 dark:text-surface-50 min-h-touch">
               <span className="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center text-sm font-black shadow-sm">
-                KP
+                CX
               </span>
-              <span>Koleksiyon Platformu</span>
+              <span>Collexy</span>
             </Link>
 
             <div className="flex items-center gap-2.5">

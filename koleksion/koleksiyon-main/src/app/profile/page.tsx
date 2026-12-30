@@ -3,7 +3,7 @@ import { ACTIVE_USERNAME } from '../../lib/demo-profile-data';
 import { UserProfileView } from '../../components/profile/user-profile-view';
 
 export const metadata: Metadata = {
-  title: 'Profilim | Koleksiyon Platformu',
+  title: 'Profilim | Collexy',
   description: 'Koleksiyon istatistikleri, rozetler ve XP geçmişi.',
 };
 

@@ -14,13 +14,13 @@ export async function generateMetadata({
 
   if (!item) {
     return {
-      title: 'Katalog Parçası Bulunamadı | Koleksiyon Platformu',
+      title: 'Katalog Parçası Bulunamadı | Collexy',
       description: 'Aradığınız koleksiyon parçası katalogda bulunamadı.',
     };
   }
 
   return {
-    title: `${item.title} | Koleksiyon Kataloğu`,
+    title: `${item.title} | Collexy`,
     description:
       item.description ??
       `${item.title} (${item.country ?? ''} ${item.year ?? ''}) katalog detayları.`,

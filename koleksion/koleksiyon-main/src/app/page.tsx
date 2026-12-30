@@ -350,7 +350,7 @@ export default function HomePage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-current/15 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Koleksiyon Kataloğu ve Wiki
+            Collexy Katalog ve Wiki
           </h1>
           <p className="text-sm opacity-75 mt-1">
             Topluluk tarafından düzenlenen, sürüm geçmişine sahip açık koleksiyon arşivi.
@@ -410,25 +410,43 @@ export default function HomePage() {
       {(xpToast || badgeToast) && (
         <div className="space-y-2">
           {xpToast && (
-            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 font-semibold">
                 <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
                 <span>{xpToast}</span>
               </div>
-              <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
-                Profile Git
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link href="/profile" className="text-xs font-bold underline hover:no-underline px-2 py-1">
+                  Profile Git
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setXpToast(null)}
+                  className="px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-200 hover:bg-amber-300 rounded-md min-h-touch"
+                >
+                  Tamam
+                </button>
+              </div>
             </div>
           )}
           {badgeToast && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 font-semibold">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{badgeToast}</span>
               </div>
-              <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
-                Rozetleri Gör
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link href="/profile" className="text-xs font-bold underline hover:no-underline px-2 py-1">
+                  Rozetleri Gör
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setBadgeToast(null)}
+                  className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md min-h-touch"
+                >
+                  Tamam
+                </button>
+              </div>
             </div>
           )}
         </div>
