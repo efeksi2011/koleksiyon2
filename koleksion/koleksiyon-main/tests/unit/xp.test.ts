@@ -49,10 +49,20 @@ describe('XP ve Rozet Sistemi Testleri', () => {
   });
 
   it('seviye ve 10 rozetlik başarı değerlendirmesi doğru çalışmalıdır', () => {
+    expect(calculateLevel(0).titleTr).toBe('Acemi Koleksiyoner');
+
     const level = calculateLevel(160);
     expect(level.level).toBe(2);
     expect(level.currentLevelXp).toBe(60);
-    expect(level.titleTr).toBe('Meraklı Kaşif');
+    expect(level.titleTr).toBe('Meraklı Koleksiyoner');
+
+    expect(calculateLevel(200).titleTr).toBe('Tutkulu Koleksiyoner');
+    expect(calculateLevel(300).titleTr).toBe('Deneyimli Koleksiyoner');
+    expect(calculateLevel(400).titleTr).toBe('Uzman Koleksiyoner');
+    expect(calculateLevel(500).titleTr).toBe('Usta Koleksiyoner');
+    expect(calculateLevel(600).titleTr).toBe('Koleksiyon Üstadı');
+    expect(calculateLevel(700).titleTr).toBe('Efsanevi Koleksiyoner');
+    expect(calculateLevel(1200).titleTr).toBe('Efsanevi Koleksiyoner');
 
     const partialBadges = evaluateBadges({
       collectionCount: 1,

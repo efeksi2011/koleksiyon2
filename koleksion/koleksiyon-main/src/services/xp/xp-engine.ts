@@ -171,6 +171,17 @@ export function awardXp(
   };
 }
 
+const LEVEL_TITLES_TR: string[] = [
+  'Acemi Koleksiyoner',
+  'Meraklı Koleksiyoner',
+  'Tutkulu Koleksiyoner',
+  'Deneyimli Koleksiyoner',
+  'Uzman Koleksiyoner',
+  'Usta Koleksiyoner',
+  'Koleksiyon Üstadı',
+  'Efsanevi Koleksiyoner',
+];
+
 export function calculateLevel(totalXp: number): LevelInfo {
   const safeXp = Math.max(0, totalXp);
   const xpPerLevel = 100;
@@ -178,11 +189,8 @@ export function calculateLevel(totalXp: number): LevelInfo {
   const currentLevelXp = safeXp % xpPerLevel;
   const progressPercent = Math.min(100, Math.round((currentLevelXp / xpPerLevel) * 100));
 
-  let titleTr = 'Çırak Koleksiyoner';
-  if (level >= 10) titleTr = 'Büyük Arşivci';
-  else if (level >= 6) titleTr = 'Usta Küratör';
-  else if (level >= 4) titleTr = 'Uzman Koleksiyoner';
-  else if (level >= 2) titleTr = 'Meraklı Kaşif';
+  const titleIndex = Math.min(level - 1, LEVEL_TITLES_TR.length - 1);
+  const titleTr = LEVEL_TITLES_TR[titleIndex];
 
   return {
     level,
