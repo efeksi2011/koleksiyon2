@@ -41,17 +41,24 @@ export interface LevelInfo {
 export interface BadgeEvaluationStats {
   collectionCount: number;
   itemCount: number;
+  distinctCategoryCount: number;
   completedCollectionCount: number;
+  submittedSuggestionCount: number;
   approvedSuggestionCount: number;
+  loginDaysCount: number;
+  isRegistered?: boolean;
   totalXp: number;
 }
 
 export interface UserBadge {
   id: string;
+  category: 'COLLECTION' | 'PLATFORM';
+  categoryLabelTr: string;
   nameTr: string;
   descriptionTr: string;
-  icon: 'folder' | 'sparkles' | 'trophy' | 'shield' | 'award';
+  icon: 'folder' | 'sparkles' | 'trophy' | 'shield' | 'award' | 'layers' | 'calendar' | 'user' | 'plus';
   earned: boolean;
+  progressText?: string;
 }
 
 export const DEFAULT_XP_CONFIG: XpConfigMap = {
@@ -187,41 +194,119 @@ export function calculateLevel(totalXp: number): LevelInfo {
 }
 
 export function evaluateBadges(stats: BadgeEvaluationStats): UserBadge[] {
+  const isRegistered = stats.isRegistered ?? true;
+
   return [
+    // Koleksiyon Başarıları
     {
-      id: 'badge_first_collection',
-      nameTr: 'İlk Koleksiyon',
-      descriptionTr: 'İlk koleksiyonunu oluşturdu.',
+      id: 'badge_first_step',
+      category: 'COLLECTION',
+      categoryLabelTr: 'Koleksiyon Başarısı',
+      nameTr: 'İlk Adım',
+      descriptionTr: 'İlk koleksiyonunu oluştur.',
       icon: 'folder',
       earned: stats.collectionCount >= 1,
+      progressText: `${Math.min(stats.collectionCount, 1)} / 1 koleksiyon`,
     },
     {
-      id: 'badge_first_item',
-      nameTr: 'İlk Parça',
-      descriptionTr: 'Koleksiyonuna ilk öğeyi ekledi.',
+      id: 'badge_collector_10',
+      category: 'COLLECTION',
+      categoryLabelTr: 'Koleksiyon Başarısı',
+      nameTr: 'Koleksiyoncu',
+      descriptionTr: '10 öğeye ulaş.',
       icon: 'sparkles',
-      earned: stats.itemCount >= 1,
+      earned: stats.itemCount >= 10,
+      progressText: `${Math.min(stats.itemCount, 10)} / 10 öğe`,
     },
     {
-      id: 'badge_collector_5',
-      nameTr: 'Arşiv Kurucusu',
-      descriptionTr: 'Koleksiyonlarında en az 5 parça biriktirdi.',
+      id: 'badge_passionate_collector_50',
+      category: 'COLLECTION',
+      categoryLabelTr: 'Koleksiyon Başarısı',
+      nameTr: 'Tutkulu Koleksiyoncu',
+      descriptionTr: '50 öğeye ulaş.',
       icon: 'award',
-      earned: stats.itemCount >= 5,
+      earned: stats.itemCount >= 50,
+      progressText: `${Math.min(stats.itemCount, 50)} / 50 öğe`,
     },
     {
-      id: 'badge_completed_collection',
-      nameTr: 'Tamamlayıcı',
-      descriptionTr: 'İlk koleksiyonunu tamamladı.',
+      id: 'badge_master_collector_100',
+      category: 'COLLECTION',
+      categoryLabelTr: 'Koleksiyon Başarısı',
+      nameTr: 'Usta Koleksiyoncu',
+      descriptionTr: '100 öğeye ulaş.',
       icon: 'trophy',
-      earned: stats.completedCollectionCount >= 1,
+      earned: stats.itemCount >= 100,
+      progressText: `${Math.min(stats.itemCount, 100)} / 100 öğe`,
     },
     {
-      id: 'badge_catalog_contributor',
-      nameTr: 'Katalog Katkıcısı',
-      descriptionTr: 'En az 1 katalog önerisi onaylandı.',
+      id: 'badge_diversity_5',
+      category: 'COLLECTION',
+      categoryLabelTr: 'Koleksiyon Başarısı',
+      nameTr: 'Çeşitlilik',
+      descriptionTr: '5 farklı kategoride koleksiyon oluştur.',
+      icon: 'layers',
+      earned: stats.distinctCategoryCount >= 5,
+      progressText: `${Math.min(stats.distinctCategoryCount, 5)} / 5 kategori`,
+    },
+
+    // Platform Başarıları
+    {
+      id: 'badge_new_member',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Yeni Üye',
+      descriptionTr: 'İlk kez kayıt ol.',
+      icon: 'user',
+      earned: isRegistered,
+      progressText: isRegistered ? '1 / 1 kayıt' : '0 / 1 kayıt',
+    },
+    {
+      id: 'badge_active_user_7',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Aktif Kullanıcı',
+      descriptionTr: '7 farklı günde platforma giriş yap.',
+      icon: 'calendar',
+      earned: stats.loginDaysCount >= 7,
+      progressText: `${Math.min(stats.loginDaysCount, 7)} / 7 gün`,
+    },
+    {
+      id: 'badge_contributor',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Katkıcı',
+      descriptionTr: 'İlk katalog önerini yap.',
+      icon: 'plus',
+      earned: stats.submittedSuggestionCount >= 1,
+      progressText: `${Math.min(stats.submittedSuggestionCount, 1)} / 1 öneri`,
+    },
+    {
+      id: 'badge_innovator',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Yenilikçi',
+      descriptionTr: '1 yeni katalog önerin onaylansın.',
       icon: 'shield',
       earned: stats.approvedSuggestionCount >= 1,
+      progressText: `${Math.min(stats.approvedSuggestionCount, 1)} / 1 onay`,
+    },
+    {
+      id: 'badge_completer',
+      category: 'PLATFORM',
+      categoryLabelTr: 'Platform Başarısı',
+      nameTr: 'Tamamlayıcı',
+      descriptionTr: 'İlk koleksiyonunu tamamla.',
+      icon: 'trophy',
+      earned: stats.completedCollectionCount >= 1,
+      progressText: `${Math.min(stats.completedCollectionCount, 1)} / 1 tamamlama`,
     },
   ];
+}
+
+export function detectNewlyEarnedBadges(
+  previousBadges: UserBadge[],
+  nextBadges: UserBadge[]
+): UserBadge[] {
+  const prevEarnedIds = new Set(previousBadges.filter((b) => b.earned).map((b) => b.id));
+  return nextBadges.filter((b) => b.earned && !prevEarnedIds.has(b.id));
 }

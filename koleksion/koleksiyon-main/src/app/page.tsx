@@ -35,20 +35,25 @@ import {
   ACTIVE_USERNAME,
   INITIAL_COLLECTIONS,
   INITIAL_ENTRIES,
+  computeDistinctCollectionCategories,
   loadCollectionsFromStorage,
   loadEntriesFromStorage,
   loadProfilesFromStorage,
   loadXpConfigFromStorage,
   loadXpStatesFromStorage,
+  recordUserLoginDay,
   saveCollectionsToStorage,
   saveEntriesToStorage,
   saveProfilesToStorage,
   saveXpStatesToStorage,
 } from '../lib/demo-profile-data';
 import {
+  UserBadge,
   XpActionKey,
   awardXp,
   createInitialXpState,
+  detectNewlyEarnedBadges,
+  evaluateBadges,
 } from '../services/xp/xp-engine';
 
 const SAMPLE_COLLECTIONS: CollectionData[] = [
@@ -126,11 +131,14 @@ export default function HomePage() {
   const [userEntries, setUserEntries] = useState<CollectionEntryData[]>(INITIAL_ENTRIES);
   const [completedCollectionIds, setCompletedCollectionIds] = useState<string[]>([]);
   const [xpToast, setXpToast] = useState<string | null>(null);
+  const [badgeToast, setBadgeToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setUserCollections(loadCollectionsFromStorage());
-    setUserEntries(loadEntriesFromStorage());
-    const profiles = loadProfilesFromStorage();
+    const loadedCols = loadCollectionsFromStorage();
+    const loadedEnts = loadEntriesFromStorage();
+    setUserCollections(loadedCols);
+    setUserEntries(loadedEnts);
+    const profiles = recordUserLoginDay(ACTIVE_USERNAME);
     setCompletedCollectionIds(profiles[ACTIVE_USERNAME]?.completedCollectionIds ?? []);
 
     const params = new URLSearchParams(window.location.search);
@@ -164,6 +172,69 @@ export default function HomePage() {
       }
     }
     return awardedPoints;
+  };
+
+  const getActiveBadgesSnapshot = (
+    cols: CollectionData[],
+    ents: CollectionEntryData[],
+    profileOverride?: Partial<{
+      completedCollectionIds: string[];
+      submittedSuggestionCount: number;
+      approvedSuggestionCount: number;
+    }>
+  ): UserBadge[] => {
+    const profiles = loadProfilesFromStorage();
+    const activeProfile = profiles[ACTIVE_USERNAME];
+    const xpStates = loadXpStatesFromStorage();
+    const userCols = cols.filter((c) => c.userId === ACTIVE_USERNAME);
+    const userColIds = new Set(userCols.map((c) => c.id));
+    const userEnts = ents.filter((e) => userColIds.has(e.collectionId));
+
+    return evaluateBadges({
+      collectionCount: userCols.length,
+      itemCount: userEnts.length,
+      distinctCategoryCount: computeDistinctCollectionCategories(userCols),
+      completedCollectionCount:
+        profileOverride?.completedCollectionIds?.length ??
+        activeProfile?.completedCollectionIds.length ??
+        0,
+      submittedSuggestionCount:
+        profileOverride?.submittedSuggestionCount ?? activeProfile?.submittedSuggestionCount ?? 0,
+      approvedSuggestionCount:
+        profileOverride?.approvedSuggestionCount ?? activeProfile?.approvedSuggestionCount ?? 0,
+      loginDaysCount: activeProfile?.loginDates?.length ?? 1,
+      isRegistered: true,
+      totalXp: xpStates[ACTIVE_USERNAME]?.totalXp ?? 0,
+    });
+  };
+
+  const notifyNewBadges = (prevBadges: UserBadge[], nextBadges: UserBadge[]) => {
+    const newlyEarned = detectNewlyEarnedBadges(prevBadges, nextBadges);
+    if (newlyEarned.length > 0) {
+      setBadgeToast(
+        `Yeni Rozet Kazanıldı: ${newlyEarned.map((b) => b.nameTr).join(', ')}`
+      );
+    }
+  };
+
+  const incrementActiveSubmittedSuggestion = () => {
+    const prevBadges = getActiveBadgesSnapshot(userCollections, userEntries);
+    const profiles = loadProfilesFromStorage();
+    const current = profiles[ACTIVE_USERNAME];
+    if (!current) return;
+
+    const nextCount = (current.submittedSuggestionCount ?? 0) + 1;
+    saveProfilesToStorage({
+      ...profiles,
+      [ACTIVE_USERNAME]: {
+        ...current,
+        submittedSuggestionCount: nextCount,
+      },
+    });
+    const nextBadges = getActiveBadgesSnapshot(userCollections, userEntries, {
+      submittedSuggestionCount: nextCount,
+    });
+    notifyNewBadges(prevBadges, nextBadges);
   };
 
   // Form durumu
@@ -250,6 +321,7 @@ export default function HomePage() {
     }
 
     setPhotoError(null);
+    incrementActiveSubmittedSuggestion();
     setSubmitSuccess(
       'Katalog öneriniz ve 2 açılı fotoğraflarınız başarıyla kaydedildi ve Editör İnceleme Kuyruğuna iletildi. Onaylandığında +10 Güven Puanı kazanacaksınız.'
     );
@@ -334,16 +406,31 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* XP Kazanım Bildirimi */}
-      {xpToast && (
-        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-semibold">
-            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-            <span>{xpToast}</span>
-          </div>
-          <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
-            Profile Git
-          </Link>
+      {/* XP ve Rozet Kazanım Bildirimleri */}
+      {(xpToast || badgeToast) && (
+        <div className="space-y-2">
+          {xpToast && (
+            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-semibold">
+                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>{xpToast}</span>
+              </div>
+              <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
+                Profile Git
+              </Link>
+            </div>
+          )}
+          {badgeToast && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-semibold">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{badgeToast}</span>
+              </div>
+              <Link href="/profile" className="text-xs font-bold underline hover:no-underline">
+                Rozetleri Gör
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -516,6 +603,7 @@ export default function HomePage() {
                 };
 
                 setSuggestions((prev) => [newSuggestion, ...prev]);
+                incrementActiveSubmittedSuggestion();
                 setCategoryProposalSuccess(
                   `"${trimmedName}" kategori öneriniz Editör Kuyruğuna iletildi.`
                 );
@@ -717,12 +805,16 @@ export default function HomePage() {
           initialEntries={userEntries}
           completedCollectionIds={completedCollectionIds}
           onCollectionsChange={(cols) => {
+            const prevBadges = getActiveBadgesSnapshot(userCollections, userEntries);
             setUserCollections(cols);
             saveCollectionsToStorage(cols);
+            notifyNewBadges(prevBadges, getActiveBadgesSnapshot(cols, userEntries));
           }}
           onEntriesChange={(ents) => {
+            const prevBadges = getActiveBadgesSnapshot(userCollections, userEntries);
             setUserEntries(ents);
             saveEntriesToStorage(ents);
+            notifyNewBadges(prevBadges, getActiveBadgesSnapshot(userCollections, ents));
           }}
           onCollectionCreated={(col) => {
             grantUserXp(ACTIVE_USERNAME, 'FIRST_COLLECTION', col.name);
@@ -734,6 +826,7 @@ export default function HomePage() {
             }
           }}
           onCollectionCompleted={(col) => {
+            const prevBadges = getActiveBadgesSnapshot(userCollections, userEntries);
             const nextCompleted = completedCollectionIds.includes(col.id)
               ? completedCollectionIds
               : [...completedCollectionIds, col.id];
@@ -752,6 +845,12 @@ export default function HomePage() {
             }
 
             grantUserXp(ACTIVE_USERNAME, 'FIRST_COLLECTION_COMPLETE', col.name);
+            notifyNewBadges(
+              prevBadges,
+              getActiveBadgesSnapshot(userCollections, userEntries, {
+                completedCollectionIds: nextCompleted,
+              })
+            );
           }}
         />
       )}

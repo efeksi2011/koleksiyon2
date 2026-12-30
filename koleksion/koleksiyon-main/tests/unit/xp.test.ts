@@ -5,6 +5,7 @@ import {
   calculateLevel,
   cloneDefaultXpConfig,
   createInitialXpState,
+  detectNewlyEarnedBadges,
   evaluateBadges,
   updateXpRulePoints,
 } from '../../src/services/xp/xp-engine';
@@ -47,19 +48,42 @@ describe('XP ve Rozet Sistemi Testleri', () => {
     expect(res.nextState.totalXp).toBe(15);
   });
 
-  it('seviye ve rozet hesaplaması doğru çalışmalıdır', () => {
+  it('seviye ve 10 rozetlik başarı değerlendirmesi doğru çalışmalıdır', () => {
     const level = calculateLevel(160);
     expect(level.level).toBe(2);
     expect(level.currentLevelXp).toBe(60);
     expect(level.titleTr).toBe('Meraklı Kaşif');
 
-    const badges = evaluateBadges({
+    const partialBadges = evaluateBadges({
       collectionCount: 1,
-      itemCount: 5,
-      completedCollectionCount: 1,
-      approvedSuggestionCount: 1,
-      totalXp: 190,
+      itemCount: 2,
+      distinctCategoryCount: 1,
+      completedCollectionCount: 0,
+      submittedSuggestionCount: 0,
+      approvedSuggestionCount: 0,
+      loginDaysCount: 1,
+      isRegistered: true,
+      totalXp: 65,
     });
-    expect(badges.every((b) => b.earned)).toBe(true);
+    expect(partialBadges).toHaveLength(10);
+    expect(partialBadges.find((b) => b.nameTr === 'İlk Adım')?.earned).toBe(true);
+    expect(partialBadges.find((b) => b.nameTr === 'Yeni Üye')?.earned).toBe(true);
+    expect(partialBadges.find((b) => b.nameTr === 'Koleksiyoncu')?.earned).toBe(false);
+
+    const allEarnedBadges = evaluateBadges({
+      collectionCount: 5,
+      itemCount: 100,
+      distinctCategoryCount: 5,
+      completedCollectionCount: 1,
+      submittedSuggestionCount: 1,
+      approvedSuggestionCount: 1,
+      loginDaysCount: 7,
+      isRegistered: true,
+      totalXp: 500,
+    });
+    expect(allEarnedBadges.every((b) => b.earned)).toBe(true);
+
+    const newlyUnlocked = detectNewlyEarnedBadges(partialBadges, allEarnedBadges);
+    expect(newlyUnlocked.length).toBe(8);
   });
 });

@@ -12,6 +12,8 @@ import {
   Edit3,
   FolderOpen,
   History,
+  Layers,
+  PlusCircle,
   RotateCcw,
   Save,
   Settings,
@@ -24,11 +26,13 @@ import {
   ACTIVE_USERNAME,
   DEMO_USERS,
   UserProfileData,
+  computeDistinctCollectionCategories,
   loadCollectionsFromStorage,
   loadEntriesFromStorage,
   loadProfilesFromStorage,
   loadXpConfigFromStorage,
   loadXpStatesFromStorage,
+  recordUserLoginDay,
   saveProfilesToStorage,
   saveXpConfigToStorage,
 } from '../../lib/demo-profile-data';
@@ -56,6 +60,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
   const [xpConfig, setXpConfig] = useState<XpConfigMap>(cloneDefaultXpConfig);
   const [collectionCount, setCollectionCount] = useState(0);
   const [itemCount, setItemCount] = useState(0);
+  const [distinctCategoryCount, setDistinctCategoryCount] = useState(0);
 
   // Profil düzenleme durumu
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -69,7 +74,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
   const [xpSavedMsg, setXpSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const loadedProfiles = loadProfilesFromStorage();
+    const loadedProfiles =
+      username === ACTIVE_USERNAME ? recordUserLoginDay(ACTIVE_USERNAME) : loadProfilesFromStorage();
     const loadedXpStates = loadXpStatesFromStorage();
     const loadedXpConfig = loadXpConfigFromStorage();
     const loadedCollections = loadCollectionsFromStorage();
@@ -87,9 +93,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
     if (username === ACTIVE_USERNAME) {
       setCollectionCount(userCols.length);
       setItemCount(userEntries.length);
+      setDistinctCategoryCount(computeDistinctCollectionCategories(userCols));
     } else {
       setCollectionCount(userCols.length || 1);
       setItemCount(userEntries.length || 3);
+      setDistinctCategoryCount(computeDistinctCollectionCategories(userCols) || 1);
     }
 
     const current = loadedProfiles[username];
@@ -127,11 +135,17 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
   const badges = evaluateBadges({
     collectionCount,
     itemCount,
+    distinctCategoryCount,
     completedCollectionCount: profile.completedCollectionIds.length,
+    submittedSuggestionCount: profile.submittedSuggestionCount ?? 0,
     approvedSuggestionCount: profile.approvedSuggestionCount,
+    loginDaysCount: profile.loginDates?.length ?? 1,
+    isRegistered: true,
     totalXp: userXp.totalXp,
   });
   const earnedBadges = badges.filter((b) => b.earned);
+  const collectionBadges = badges.filter((b) => b.category === 'COLLECTION');
+  const platformBadges = badges.filter((b) => b.category === 'PLATFORM');
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -206,6 +220,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
         return <Trophy className={cls} />;
       case 'shield':
         return <Shield className={cls} />;
+      case 'layers':
+        return <Layers className={cls} />;
+      case 'calendar':
+        return <Calendar className={cls} />;
+      case 'user':
+        return <UserIcon className={cls} />;
+      case 'plus':
+        return <PlusCircle className={cls} />;
       default:
         return <Award className={cls} />;
     }
@@ -471,57 +493,117 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ username }) =>
       </section>
 
       {/* Rozetler Bölümü */}
-      <section className="p-6 rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 shadow-sm space-y-4">
+      <section className="p-6 rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 shadow-sm space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-surface-900 dark:text-surface-50">
               Kazandığı Rozetler
             </h2>
             <p className="text-xs text-surface-500">
-              Koleksiyon ve topluluk etkinlikleriyle açılan başarımlar.
+              Belirli hedefleri gerçekleştirdikçe otomatik olarak kazanılan başarımlar.
             </p>
           </div>
           <span className="text-xs font-semibold text-brand-600 dark:text-brand-400">
-            {earnedBadges.length} kazanıldı
+            {earnedBadges.length} / {badges.length} kazanıldı
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {badges.map((badge) => (
-            <div
-              key={badge.id}
-              className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
-                badge.earned
-                  ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
-                  : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-60'
-              }`}
-            >
+        {/* Koleksiyon Başarıları */}
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-surface-500">
+            Koleksiyon Başarıları
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {collectionBadges.map((badge) => (
               <div
-                className={`p-2 rounded-lg shrink-0 ${
+                key={badge.id}
+                className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
                   badge.earned
-                    ? 'bg-amber-100 dark:bg-amber-900/50'
-                    : 'bg-surface-200 dark:bg-surface-800'
+                    ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
+                    : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-70'
                 }`}
               >
-                {renderBadgeIcon(badge)}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-surface-900 dark:text-surface-100">
-                    {badge.nameTr}
-                  </h3>
-                  {badge.earned && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      Kazanıldı
-                    </span>
+                <div
+                  className={`p-2 rounded-lg shrink-0 ${
+                    badge.earned
+                      ? 'bg-amber-100 dark:bg-amber-900/50'
+                      : 'bg-surface-200 dark:bg-surface-800'
+                  }`}
+                >
+                  {renderBadgeIcon(badge)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
+                      {badge.nameTr}
+                    </h4>
+                    {badge.earned && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                        Kazanıldı
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
+                    {badge.descriptionTr}
+                  </p>
+                  {badge.progressText && (
+                    <div className="text-[10px] font-semibold text-surface-400 mt-1.5">
+                      İlerleme: {badge.progressText}
+                    </div>
                   )}
                 </div>
-                <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
-                  {badge.descriptionTr}
-                </p>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        {/* Platform Başarıları */}
+        <div className="space-y-3 pt-2 border-t border-surface-100 dark:border-surface-800">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-surface-500">
+            Platform Başarıları
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {platformBadges.map((badge) => (
+              <div
+                key={badge.id}
+                className={`p-4 rounded-xl border flex items-start gap-3 transition-all ${
+                  badge.earned
+                    ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20'
+                    : 'border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-950/30 opacity-70'
+                }`}
+              >
+                <div
+                  className={`p-2 rounded-lg shrink-0 ${
+                    badge.earned
+                      ? 'bg-amber-100 dark:bg-amber-900/50'
+                      : 'bg-surface-200 dark:bg-surface-800'
+                  }`}
+                >
+                  {renderBadgeIcon(badge)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
+                      {badge.nameTr}
+                    </h4>
+                    {badge.earned && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 shrink-0">
+                        Kazanıldı
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-1">
+                    {badge.descriptionTr}
+                  </p>
+                  {badge.progressText && (
+                    <div className="text-[10px] font-semibold text-surface-400 mt-1.5">
+                      İlerleme: {badge.progressText}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

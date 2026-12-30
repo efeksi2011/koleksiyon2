@@ -20,7 +20,9 @@ export interface UserProfileData {
   role: 'MEMBER' | 'EDITOR' | 'ADMIN';
   trustScore: number;
   completedCollectionIds: string[];
+  submittedSuggestionCount: number;
   approvedSuggestionCount: number;
+  loginDates: string[];
 }
 
 export const ACTIVE_USERNAME = 'aktif_kullanici';
@@ -109,7 +111,9 @@ export const DEMO_USERS: Record<string, UserProfileData> = {
     role: 'EDITOR',
     trustScore: 65,
     completedCollectionIds: [],
+    submittedSuggestionCount: 0,
     approvedSuggestionCount: 0,
+    loginDates: ['2026-12-30'],
   },
   ahmet_koleksiyoner: {
     id: 'user_2',
@@ -120,7 +124,17 @@ export const DEMO_USERS: Record<string, UserProfileData> = {
     role: 'MEMBER',
     trustScore: 30,
     completedCollectionIds: ['col_ahmet_1'],
+    submittedSuggestionCount: 3,
     approvedSuggestionCount: 2,
+    loginDates: [
+      '2026-12-20',
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      '2026-12-26',
+    ],
   },
   mehmet_tarih: {
     id: 'user_3',
@@ -131,7 +145,9 @@ export const DEMO_USERS: Record<string, UserProfileData> = {
     role: 'EDITOR',
     trustScore: 80,
     completedCollectionIds: ['col_mehmet_1'],
+    submittedSuggestionCount: 5,
     approvedSuggestionCount: 4,
+    loginDates: ['2026-12-28', '2026-12-29', '2026-12-30'],
   },
 };
 
@@ -153,6 +169,35 @@ export function loadProfilesFromStorage(): Record<string, UserProfileData> {
   } catch {
     return DEMO_USERS;
   }
+}
+
+export function computeDistinctCollectionCategories(collections: CollectionData[]): number {
+  const categories = new Set(
+    collections.map((c) => c.categorySlug?.trim()).filter((slug): slug is string => Boolean(slug))
+  );
+  return categories.size;
+}
+
+export function recordUserLoginDay(username: string): Record<string, UserProfileData> {
+  const profiles = loadProfilesFromStorage();
+  const profile = profiles[username];
+  if (!profile) return profiles;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const existingDates = Array.isArray(profile.loginDates) ? profile.loginDates : [];
+  if (existingDates.includes(today)) {
+    return profiles;
+  }
+
+  const nextProfiles: Record<string, UserProfileData> = {
+    ...profiles,
+    [username]: {
+      ...profile,
+      loginDates: [...existingDates, today],
+    },
+  };
+  saveProfilesToStorage(nextProfiles);
+  return nextProfiles;
 }
 
 export function saveProfilesToStorage(profiles: Record<string, UserProfileData>): void {
